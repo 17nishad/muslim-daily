@@ -83,6 +83,14 @@
     <button class="btn" id="reset">Reset</button>
   </div>
   <div id="status"></div>
+  <div id="heard" style="text-align:center;opacity:.7;font-size:14px;margin:6px 16px;min-height:1.2em"></div>
+  <div style="text-align:center;margin:8px">
+    <label style="font-size:14px;opacity:.85">Speech language
+      <select id="lang" style="margin-left:6px;padding:4px;border-radius:8px">
+        <option value="ar-SA">Arabic</option>
+        <option value="en-US">English</option>
+      </select></label>
+  </div>
 
 <script>
 (() => {
@@ -90,15 +98,15 @@
   // Patterns cover Arabic script and Latin transliteration, since recognizers return either.
   const DHIKR = [
     { id: "subhan",  label: "SubhanAllah",       ar: "سُبْحَانَ اللّٰه",   tr: "SubhanAllah",
-      re: /سبحان\s*ال+ه|subh?aan\s*-?\s*allah|subhanallah|subhan\s*allah/g },
+      re: /سبح[اآ]?ن[ه]?\s*ال+[هة]|sub\s*-?\s*h?a+n\s*-?\s*all?a+h|subhana?\s*-?\s*allah/g },
     { id: "hamd",    label: "Alhamdulillah",     ar: "الْحَمْدُ لِلّٰه",   tr: "Alhamdulillah",
-      re: /الحمد\s*لل+ه|al\s*-?\s*hamd\s*u?\s*lillah|alhamdulillah|alhamdulilah/g },
+      re: /الحمد\s*لل+[هة]|al\s*-?\s*ham\s*-?\s*d?\s*u?\s*li?l+a+h|alhamd[ou]?\s*-?\s*li?l+a+h/g },
     { id: "akbar",   label: "Allahu Akbar",      ar: "اللّٰهُ أَكْبَر",   tr: "Allahu Akbar",
-      re: /ال+ه\s*اكبر|allah+u?\s*akbar/g },
+      re: /ال+[هة]\s*[اع]كبر|all?a+h+u?\s*-?\s*ak+bar/g },
     { id: "tawhid",  label: "La ilaha illallah", ar: "لَا إِلٰهَ إِلَّا اللّٰه", tr: "La ilaha illallah",
-      re: /لا\s*اله\s*الا\s*ال+ه|la\s*ilaha\s*ill?a\s*-?\s*allah|la\s*ilaha\s*illallah/g },
+      re: /لا\s*اله\s*الا\s*ال+[هة]|la\s*-?\s*i?lah?a\s*ill?a\s*-?\s*all?a+h/g },
     { id: "istighfar", label: "Astaghfirullah",  ar: "أَسْتَغْفِرُ اللّٰه", tr: "Astaghfirullah",
-      re: /استغفر\s*ال+ه|astaghfir\s*ull?ah|astaghfirullah/g },
+      re: /استغفر\s*ال+[هة]|astagh?fi?r\s*-?\s*u?l*a+h/g },
   ];
 
   const $ = id => document.getElementById(id);
@@ -107,7 +115,7 @@
     set(v) { try { localStorage.setItem("dhikr", JSON.stringify(v)); } catch {} }
   };
   const saved = store.get();
-  let state = { id: saved.id || "subhan", target: saved.target || 33, counts: saved.counts || {} };
+  let state = { lang: saved.lang || "ar-SA", id: saved.id || "subhan", target: saved.target || 33, counts: saved.counts || {} };
   const save = () => store.set(state);
   const cur = () => DHIKR.find(d => d.id === state.id);
   const getCount = () => state.counts[state.id] || 0;
@@ -176,14 +184,17 @@
 
   function startRec() {
     if (!SR) { status("Speech recognition isn't supported in this browser. You can still tap to count."); return; }
+    if (rec) { rec.onend = rec.onerror = rec.onresult = null; try { rec.abort(); } catch {} }
     rec = new SR();
-    rec.lang = "ar-SA";
+    rec.lang = state.lang;
     rec.continuous = true;
     rec.interimResults = true;
     counted = {};
     rec.onresult = e => {
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        const n = countMatches(e.results[i][0].transcript);
+        const text = e.results[i][0].transcript;
+        $("heard").textContent = "Heard: " + text;
+        const n = countMatches(text);
         const prev = counted[i] || 0;
         if (n > prev) { counted[i] = n; add(n - prev); }
       }
@@ -198,7 +209,7 @@
     };
     rec.onend = () => {            // Safari stops after silence; keep going while the user is listening
       counted = {};
-      if (listening) { try { startRec(); } catch {} }
+      if (listening) setTimeout(() => { if (listening) { try { startRec(); } catch {} } }, 300);
     };
     try { rec.start(); status("Listening… say " + cur().tr); } catch (err) { status("Couldn't start the mic."); }
   }
@@ -217,6 +228,11 @@
     }
   };
 
+  $("lang").value = state.lang;
+  $("lang").onchange = () => {
+    state.lang = $("lang").value; save();
+    if (listening) { try { rec && rec.stop(); } catch {} }
+  };
   if (!SR) status("Auto-count needs Safari 14.5+ with Siri & Dictation on. Tap still works.");
   render();
 })();
