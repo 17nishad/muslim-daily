@@ -1,0 +1,8 @@
+{
+  "name": "Dhikr Counter",
+  "short_name": "Dhikr",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f2a22",
+  "theme_color": "#0f2a22"
+}

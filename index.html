@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dhikr">
+<meta name="theme-color" content="#0f2a22">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Dhikr Counter</title>
+<style>
+  :root {
+    --bg: #0f2a22; --card: #163a2f; --ink: #f3efe2; --muted: #9bb8ab;
+    --accent: #d9b45b; --ring: #2a5a49;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, system-ui, "Segoe UI", sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    gap: 14px; user-select: none; -webkit-user-select: none; }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); margin: 4px 0 0; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; width: 100%; padding: 2px 2px 6px;
+    scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; border: 1px solid var(--ring); background: transparent; color: var(--ink);
+    padding: 8px 14px; border-radius: 999px; font-size: 14px; }
+  .chip[aria-pressed="true"] { background: var(--accent); color: #1b1b12; border-color: var(--accent); font-weight: 600; }
+  .arabic { font-size: 34px; line-height: 1.4; font-family: "Geeza Pro", "Noto Naskh Arabic", serif; margin-top: 4px; }
+  .translit { color: var(--muted); font-size: 14px; margin-top: -8px; }
+  .dial { position: relative; width: min(78vw, 320px); aspect-ratio: 1; margin-top: 4px; }
+  .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .track { stroke: var(--ring); } .bar { stroke: var(--accent); transition: stroke-dashoffset .25s ease; }
+  #tap { position: absolute; inset: 14%; border-radius: 50%; border: none; background: var(--card);
+    color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 8px 30px rgba(0,0,0,.35); transition: transform .08s; }
+  #tap:active { transform: scale(.96); }
+  #count { font-size: 72px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  #of { color: var(--muted); font-size: 15px; margin-top: 6px; }
+  .row { display: flex; gap: 10px; width: 100%; max-width: 360px; }
+  .btn { flex: 1; padding: 14px; border-radius: 14px; border: 1px solid var(--ring);
+    background: var(--card); color: var(--ink); font-size: 16px; }
+  .btn.mic { background: var(--accent); color: #1b1b12; font-weight: 700; border-color: var(--accent); }
+  .btn.mic.on { background: #c0392b; color: #fff; border-color: #c0392b; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: .75; } }
+  #status { color: var(--muted); font-size: 13px; min-height: 18px; text-align: center; max-width: 340px; }
+  .target { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+  .target button { border: 1px solid var(--ring); background: transparent; color: var(--ink);
+    padding: 6px 12px; border-radius: 10px; font-size: 14px; }
+  .target button[aria-pressed="true"] { background: var(--ring); }
+  .done #count { color: var(--accent); }
+</style>
+</head>
+<body>
+  <h1>Dhikr Counter</h1>
+
+  <div class="chips" id="chips"></div>
+  <div class="arabic" id="arabic"></div>
+  <div class="translit" id="translit"></div>
+
+  <div class="dial" id="dial">
+    <svg viewBox="0 0 100 100">
+      <circle class="track" cx="50" cy="50" r="46" fill="none" stroke-width="3"/>
+      <circle class="bar" id="bar" cx="50" cy="50" r="46" fill="none" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
+    <button id="tap" aria-label="Tap to count">
+      <span id="count">0</span>
+      <span id="of">of 33</span>
+    </button>
+  </div>
+
+  <div class="target" id="targets">Target
+    <button data-t="33" aria-pressed="true">33</button>
+    <button data-t="99" aria-pressed="false">99</button>
+    <button data-t="100" aria-pressed="false">100</button>
+  </div>
+
+  <div class="row">
+    <button class="btn mic" id="mic">🎙 Start listening</button>
+    <button class="btn" id="reset">Reset</button>
+  </div>
+  <div id="status"></div>
+
+<script>
+(() => {
+  // Each dhikr: label, Arabic, transliteration, and patterns (on normalized text).
+  // Patterns cover Arabic script and Latin transliteration, since recognizers return either.
+  const DHIKR = [
+    { id: "subhan",  label: "SubhanAllah",       ar: "سُبْحَانَ اللّٰه",   tr: "SubhanAllah",
+      re: /سبحان\s*ال+ه|subh?aan\s*-?\s*allah|subhanallah|subhan\s*allah/g },
+    { id: "hamd",    label: "Alhamdulillah",     ar: "الْحَمْدُ لِلّٰه",   tr: "Alhamdulillah",
+      re: /الحمد\s*لل+ه|al\s*-?\s*hamd\s*u?\s*lillah|alhamdulillah|alhamdulilah/g },
+    { id: "akbar",   label: "Allahu Akbar",      ar: "اللّٰهُ أَكْبَر",   tr: "Allahu Akbar",
+      re: /ال+ه\s*اكبر|allah+u?\s*akbar/g },
+    { id: "tawhid",  label: "La ilaha illallah", ar: "لَا إِلٰهَ إِلَّا اللّٰه", tr: "La ilaha illallah",
+      re: /لا\s*اله\s*الا\s*ال+ه|la\s*ilaha\s*ill?a\s*-?\s*allah|la\s*ilaha\s*illallah/g },
+    { id: "istighfar", label: "Astaghfirullah",  ar: "أَسْتَغْفِرُ اللّٰه", tr: "Astaghfirullah",
+      re: /استغفر\s*ال+ه|astaghfir\s*ull?ah|astaghfirullah/g },
+  ];
+
+  const $ = id => document.getElementById(id);
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem("dhikr") || "{}"); } catch { return {}; } },
+    set(v) { try { localStorage.setItem("dhikr", JSON.stringify(v)); } catch {} }
+  };
+  const saved = store.get();
+  let state = { id: saved.id || "subhan", target: saved.target || 33, counts: saved.counts || {} };
+  const save = () => store.set(state);
+  const cur = () => DHIKR.find(d => d.id === state.id);
+  const getCount = () => state.counts[state.id] || 0;
+
+  // ---------- UI ----------
+  const C = 2 * Math.PI * 46;
+  const bar = $("bar");
+  bar.style.strokeDasharray = C;
+
+  function render() {
+    const d = cur(), n = getCount();
+    $("arabic").textContent = d.ar;
+    $("translit").textContent = d.tr;
+    $("count").textContent = n;
+    $("of").textContent = "of " + state.target;
+    const pct = Math.min((n % state.target || (n && n % state.target === 0 ? state.target : 0)) / state.target, 1);
+    bar.style.strokeDashoffset = C * (1 - pct);
+    $("dial").classList.toggle("done", n > 0 && n % state.target === 0);
+    document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.id === state.id));
+    document.querySelectorAll("#targets button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.t === state.target));
+    save();
+  }
+
+  DHIKR.forEach(d => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.dataset.id = d.id; b.textContent = d.label;
+    b.onclick = () => { state.id = d.id; counted = {}; render(); };
+    $("chips").appendChild(b);
+  });
+  document.querySelectorAll("#targets button").forEach(b =>
+    b.onclick = () => { state.target = +b.dataset.t; render(); });
+
+  function add(k = 1) {
+    const before = getCount();
+    state.counts[state.id] = before + k;
+    const after = getCount();
+    if (Math.floor(after / state.target) > Math.floor(before / state.target)) {
+      if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+    }
+    render();
+  }
+
+  $("tap").onclick = () => add(1);
+  $("reset").onclick = () => {
+    if (getCount() === 0 || confirm("Reset the count for " + cur().label + "?")) {
+      state.counts[state.id] = 0; counted = {}; render();
+    }
+  };
+
+  // ---------- Speech recognition ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, listening = false, counted = {};
+
+  function normalize(s) {
+    return s.toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")          // diacritics, tatweel
+      .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+      .replace(/ٰ/g, "");
+  }
+  function countMatches(text) {
+    const m = normalize(text).match(cur().re);
+    return m ? m.length : 0;
+  }
+
+  function status(t) { $("status").textContent = t; }
+
+  function startRec() {
+    if (!SR) { status("Speech recognition isn't supported in this browser. You can still tap to count."); return; }
+    rec = new SR();
+    rec.lang = "ar-SA";
+    rec.continuous = true;
+    rec.interimResults = true;
+    counted = {};
+    rec.onresult = e => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const n = countMatches(e.results[i][0].transcript);
+        const prev = counted[i] || 0;
+        if (n > prev) { counted[i] = n; add(n - prev); }
+      }
+    };
+    rec.onerror = e => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        listening = false; setMic(false);
+        status("Microphone blocked. Allow it in Settings > Safari > Microphone, and Settings > Privacy > Speech Recognition.");
+      } else if (e.error !== "no-speech" && e.error !== "aborted") {
+        status("Heard an error: " + e.error);
+      }
+    };
+    rec.onend = () => {            // Safari stops after silence; keep going while the user is listening
+      counted = {};
+      if (listening) { try { startRec(); } catch {} }
+    };
+    try { rec.start(); status("Listening… say " + cur().tr); } catch (err) { status("Couldn't start the mic."); }
+  }
+
+  function setMic(on) {
+    $("mic").classList.toggle("on", on);
+    $("mic").textContent = on ? "⏹ Stop listening" : "🎙 Start listening";
+  }
+  $("mic").onclick = () => {
+    if (listening) {
+      listening = false; setMic(false);
+      try { rec && rec.stop(); } catch {}
+      status("");
+    } else {
+      listening = true; setMic(true); startRec();
+    }
+  };
+
+  if (!SR) status("Auto-count needs Safari 14.5+ with Siri & Dictation on. Tap still works.");
+  render();
+})();
+</script>
+</body>
+</html>
