@@ -8,6 +8,7 @@ A simple, offline-friendly web app for counting dhikr. Say the phrase aloud and 
 - **Targets** – choose a goal (e.g. 33). When you reach it, counting stops, listening switches off, a chime plays and the phone vibrates. Tap Reset to start again.
 - **Themes** – tap the palette button (top right) to choose **Gold** (black & gold) or **Emerald** (green & cream).
 - **Light / dark mode** – follows your device's system setting by default and updates live when it changes. You can force Light or Dark from the same menu.
+- **Screen stays awake while listening** – uses the Screen Wake Lock API (Android Chrome, Safari 16.4+). Browsers stop the microphone when the screen locks or you switch apps, so if that happens the app stops cleanly and shows "Listening paused… Tap Start listening to resume" when you return.
 - **Persistent** – counts, target, language, theme and mode are saved in the browser (`localStorage`).
 - **Speech language** – switch between Arabic and English recognition. If a phrase isn't picked up, try the other one.
 - **Live "Heard:" line** – shows what the recogniser heard, to help debug.

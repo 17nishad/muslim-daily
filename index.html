@@ -338,7 +338,7 @@
 
   // ---------- Speech recognition ----------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null, listening = false, counted = {};
+  let rec = null, listening = false, counted = {}, wakeLock = null, pausedByHide = false;
 
   function normalize(s) {
     return s.toLowerCase()
@@ -386,10 +386,36 @@
     try { rec.start(); status("Listening… say " + cur().tr); } catch (err) { status("Couldn't start the mic."); }
   }
 
+  // Keep the screen awake while listening (the mic and speech recognition stop when the screen locks).
+  async function lockScreen() {
+    try {
+      if (!("wakeLock" in navigator) || wakeLock) return;
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    } catch { wakeLock = null; }
+  }
+  function unlockScreen() {
+    try { wakeLock && wakeLock.release(); } catch {}
+    wakeLock = null;
+  }
   function setMic(on) {
     $("mic").classList.toggle("on", on);
     $("mic").textContent = on ? "⏹ Stop listening" : "🎙 Start listening";
+    on ? lockScreen() : unlockScreen();
   }
+  // If the page goes to the background (screen locked, app switched) the browser kills the mic:
+  // stop cleanly and tell the user when they come back.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (listening) {
+        pausedByHide = true; listening = false; setMic(false);
+        try { rec && rec.stop(); } catch {}
+      }
+    } else if (pausedByHide) {
+      pausedByHide = false;
+      status("Listening paused while the app was in the background. Tap Start listening to resume.");
+    }
+  });
   $("mic").onclick = () => {
     if (listening) {
       listening = false; setMic(false);
