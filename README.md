@@ -5,7 +5,7 @@ A simple, offline-friendly web app for counting dhikr. Say the phrase aloud and 
 ## Features
 - **Voice counting** – tap "Start listening" and say *SubhanAllah*, *Alhamdulillah*, *Allahu Akbar*, *La ilaha illallah* or *Astaghfirullah*. Each recognised phrase adds one.
 - **Tap counting** – tap the dial as a fallback.
-- **Targets** – choose a goal (e.g. 33); the dial fills and the phone vibrates when you reach it.
+- **Targets** – choose a goal (e.g. 33). When you reach it, counting stops, listening switches off, a chime plays and the phone vibrates. Tap Reset to start again.
 - **Persistent** – counts, target and language are saved in the browser (`localStorage`).
 - **Speech language** – switch between Arabic and English recognition. If a phrase isn't picked up, try the other one.
 - **Live "Heard:" line** – shows what the recogniser heard, to help debug.
@@ -24,6 +24,10 @@ Voice counting uses the Web Speech API (`SpeechRecognition`):
 - Firefox: not supported. Tap counting still works.
 
 Recognition is handled by the browser's speech service and generally needs an internet connection.
+
+## Notes on the completion alert
+- The chime is generated in the browser, so it needs no audio file. Browsers only allow sound after a tap, so it's enabled when you tap the dial or "Start listening".
+- Vibration uses the Vibration API: it works on Android (Chrome/Edge) but **iOS Safari doesn't support it**, so iPhone users get the chime only. Check the phone isn't on silent.
 
 ## Troubleshooting
 - **Nothing counts:** allow microphone access, check the "Heard:" line, and switch the speech language.

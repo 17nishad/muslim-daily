@@ -132,9 +132,9 @@
     $("translit").textContent = d.tr;
     $("count").textContent = n;
     $("of").textContent = "of " + state.target;
-    const pct = Math.min((n % state.target || (n && n % state.target === 0 ? state.target : 0)) / state.target, 1);
+    const pct = Math.min(n / state.target, 1);
     bar.style.strokeDashoffset = C * (1 - pct);
-    $("dial").classList.toggle("done", n > 0 && n % state.target === 0);
+    $("dial").classList.toggle("done", n >= state.target);
     document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.id === state.id));
     document.querySelectorAll("#targets button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.t === state.target));
     save();
@@ -149,20 +149,50 @@
   document.querySelectorAll("#targets button").forEach(b =>
     b.onclick = () => { state.target = +b.dataset.t; render(); });
 
-  function add(k = 1) {
-    const before = getCount();
-    state.counts[state.id] = before + k;
-    const after = getCount();
-    if (Math.floor(after / state.target) > Math.floor(before / state.target)) {
-      if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
-    }
-    render();
+  // ---------- Completion alert (chime + vibration) ----------
+  let audioCtx = null;
+  function unlockAudio() {           // must be called from a user gesture (tap / mic button)
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch {}
+  }
+  function chime() {
+    if (!audioCtx) return;
+    const t0 = audioCtx.currentTime;
+    [880, 1318.5, 1760].forEach((f, i) => {     // three rising "ting" notes
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      const t = t0 + i * 0.18;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.4, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + 1);
+    });
+  }
+  function notifyDone() {
+    chime();
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
   }
 
-  $("tap").onclick = () => add(1);
+  function add(k = 1) {
+    const before = getCount();
+    if (before >= state.target) return;                       // limit reached: stop counting
+    state.counts[state.id] = Math.min(before + k, state.target);
+    const reached = getCount() >= state.target;
+    render();
+    if (reached) {
+      notifyDone();
+      if (listening) { listening = false; setMic(false); try { rec && rec.stop(); } catch {} }
+      status("✅ Completed " + state.target + " — " + cur().label + ". Reset to start again.");
+    }
+  }
+
+  $("tap").onclick = () => { unlockAudio(); add(1); };
   $("reset").onclick = () => {
     if (getCount() === 0 || confirm("Reset the count for " + cur().label + "?")) {
-      state.counts[state.id] = 0; counted = {}; render();
+      state.counts[state.id] = 0; counted = {}; status(""); render();
     }
   };
 
@@ -225,6 +255,8 @@
       try { rec && rec.stop(); } catch {}
       status("");
     } else {
+      unlockAudio();
+      if (getCount() >= state.target) { status("Target reached. Reset or pick a higher target."); return; }
       listening = true; setMic(true); startRec();
     }
   };
