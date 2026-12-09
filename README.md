@@ -3,7 +3,7 @@
 A simple, offline-friendly web app for counting dhikr. Say the phrase aloud and the counter goes up, or just tap.
 
 ## Features
-- **Voice counting** – tap "Start listening" and say *SubhanAllah*, *SubhanAllahi wa bihamdihi*, *Alhamdulillah*, *Allahu Akbar*, *La ilaha illallah*, *La hawla wa la quwwata illa billah*, *La ilaha illallah wahdahu la sharika lah…* or *Astaghfirullah*. Each recognised phrase adds one.
+- **Voice counting** – tap "Start listening" and say *SubhanAllah*, *SubhanAllahi wa bihamdihi*, *Alhamdulillah*, *Allahu Akbar*, *La ilaha illallah*, *La hawla wa la quwwata illa billah*, *La ilaha illallah wahdahu la sharika lah…* or *Astaghfirullah*. Each recognised phrase adds one. The long *La ilaha illallah wahdahu…* dhikr counts only once the whole phrase is heard, up to *…kulli shay'in qadir*.
 - **Tap counting** – tap the dial as a fallback.
 - **Targets** – choose a goal (e.g. 33). When you reach it, counting stops, listening switches off, a chime plays and the phone vibrates. Tap Reset to start again.
 - **Themes** – tap the palette button (top right) to choose **Gold** (black & gold) or **Emerald** (green & cream).

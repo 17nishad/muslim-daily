@@ -207,8 +207,8 @@
     { id: "hawqala", label: "La hawla wa la quwwata illa billah", ar: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰه", tr: "La hawla wa la quwwata illa billah",
       re: /لا\s*حول\s*و\s*لا\s*قو[هة]\s*الا\s*بال+[هة]|la\s*-?\s*ha+w?u?la+\s*-?\s*wa?\s*-?\s*la+\s*-?\s*[qk]u?w+a?t?[ah]?\s*-?\s*ill?a\s*-?\s*bi?l+a+h/g },
     { id: "tahlil", label: "La ilaha illallah wahdahu la sharika lah", ar: "لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ", tr: "La ilaha illallah wahdahu la sharika lah, lahul-mulku wa lahul-hamdu wa huwa ala kulli shay'in qadir",
-      // Counts once the opening "…wahdahu la sharika lah" is heard (long phrases are often cut by the recognizer).
-      re: /لا\s*اله\s*الا\s*ال+[هة]\s*وحده\s*لا\s*شريك\s*له|la\s*-?\s*i?lah?a\s*ill?a(?:\s*-?\s*a)?l+a+h\s*-?\s*wah?[dt]a?h?u?\s*-?\s*la\s*-?\s*sh?a?r(?:ee?|i)?[ck]a?\s*lah?u?/g },
+      // Counts only once the whole phrase is heard: the opening, then (anything in between) the ending "…kulli shay'in qadir".
+      re: /(?:لا\s*اله\s*الا\s*ال+[هة]\s*وحده\s*لا\s*شريك\s*له|la\s*-?\s*i?lah?a\s*ill?a(?:\s*-?\s*a)?l+a+h\s*-?\s*wah?[dt]a?h?u?\s*-?\s*la\s*-?\s*sh?a?r(?:ee?|i)?[ck]a?\s*lah?u?)[\s\S]{0,220}?(?:كل\s*شي[ءئ]?\s*قدير|kul+i?\s*-?\s*sh?[ae]?y+['’ʼ`]?[iau]?n?\s*-?\s*[qk]a?d[ie]+r)/g },
     { id: "istighfar", label: "Astaghfirullah",  ar: "أَسْتَغْفِرُ اللّٰه", tr: "Astaghfirullah",
       re: /استغفر\s*ال+[هة]|astagh?fi?r\s*-?\s*u?l*a+h/g },
   ];
@@ -278,7 +278,7 @@
     b.querySelector(".nm").textContent = d.label;
     b.querySelector(".ar").textContent = d.ar;
     b.onclick = () => {
-      state.id = d.id; counted = {};
+      state.id = d.id; counted = {}; if (listening) { try { rec && rec.stop(); } catch {} }
       status(getCount() >= state.target ? "Target reached for this dhikr. Reset to count again." : "");
       closeSheet(); render();
     };
@@ -332,7 +332,7 @@
   $("tap").onclick = () => { unlockAudio(); add(1); };
   $("reset").onclick = () => {
     if (getCount() === 0 || confirm("Reset the count for " + cur().label + "?")) {
-      state.counts[state.id] = 0; counted = {}; status(""); render();
+      state.counts[state.id] = 0; counted = {}; if (listening) { try { rec && rec.stop(); } catch {} } status(""); render();
     }
   };
 
@@ -362,13 +362,14 @@
     rec.interimResults = true;
     counted = {};
     rec.onresult = e => {
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const text = e.results[i][0].transcript;
-        $("heard").textContent = "Heard: " + text;
-        const n = countMatches(text);
-        const prev = counted[i] || 0;
-        if (n > prev) { counted[i] = n; add(n - prev); }
-      }
+      // Match against everything heard in this listening session, so a long phrase the recognizer
+      // splits across several results still counts once, and only when it is complete.
+      let all = "";
+      for (let i = 0; i < e.results.length; i++) all += " " + e.results[i][0].transcript;
+      $("heard").textContent = "Heard: " + e.results[e.results.length - 1][0].transcript;
+      const n = countMatches(all);
+      const prev = counted.total || 0;
+      if (n > prev) { counted.total = n; add(n - prev); }
     };
     rec.onerror = e => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
