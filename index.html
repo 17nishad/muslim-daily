@@ -24,9 +24,24 @@
   body > * { flex-shrink: 0; }
   h1 { font-size: 15px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
     color: var(--muted); margin: 4px 0 0; }
-  .chips { display: flex; gap: 8px; overflow-x: auto; width: 100%; padding: 2px 2px 6px;
-    scrollbar-width: none; }
-  .chips::-webkit-scrollbar { display: none; }
+  .picker { width: 100%; max-width: 360px; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--ring);
+    background: var(--card); color: var(--ink); font-size: 16px; }
+  .picker small { color: var(--muted); font-size: 12px; display: block; text-align: left; }
+  .picker b { font-weight: 600; display: block; text-align: left; }
+  .picker .caret { color: var(--accent); font-size: 18px; }
+  #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-end;
+    justify-content: center; z-index: 10; }
+  #sheet.open { display: flex; }
+  .sheet-card { width: 100%; max-width: 420px; max-height: 80vh; overflow-y: auto; background: var(--bg);
+    border: 1px solid var(--ring); border-radius: 20px 20px 0 0; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); }
+  .sheet-card h2 { margin: 0 0 10px; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: center; }
+  .opt { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px;
+    margin-bottom: 8px; border-radius: 12px; border: 1px solid var(--ring); background: var(--card); color: var(--ink); font-size: 16px; text-align: left; }
+  .opt .ar { font-size: 20px; font-family: "Geeza Pro", "Noto Naskh Arabic", serif; }
+  .opt .n { color: var(--muted); font-size: 12px; }
+  .opt[aria-pressed="true"] { border-color: var(--accent); }
+  .opt[aria-pressed="true"] .nm { color: var(--accent); font-weight: 600; }
   .chip { flex: 0 0 auto; border: 1px solid var(--ring); background: transparent; color: var(--ink);
     padding: 8px 14px; border-radius: 999px; font-size: 14px; }
   .chip[aria-pressed="true"] { background: var(--accent); color: #1b1b12; border-color: var(--accent); font-weight: 600; }
@@ -58,7 +73,12 @@
 <body>
   <h1>Dhikr Counter</h1>
 
-  <div class="chips" id="chips"></div>
+  <button class="picker" id="picker" aria-haspopup="dialog">
+    <span><small>Dhikr</small><b id="pickerName"></b></span><span class="caret">▾</span>
+  </button>
+  <div id="sheet" role="dialog" aria-label="Choose dhikr">
+    <div class="sheet-card"><h2>Choose a dhikr</h2><div id="options"></div></div>
+  </div>
   <div class="arabic" id="arabic"></div>
   <div class="translit" id="translit"></div>
 
@@ -137,17 +157,33 @@
     const pct = Math.min(n / state.target, 1);
     bar.style.strokeDashoffset = C * (1 - pct);
     $("dial").classList.toggle("done", n >= state.target);
-    document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.id === state.id));
+    $("pickerName").textContent = d.label;
+    document.querySelectorAll(".opt").forEach(c => {
+      c.setAttribute("aria-pressed", c.dataset.id === state.id);
+      c.querySelector(".n").textContent = (state.counts[c.dataset.id] || 0) + " counted";
+    });
     document.querySelectorAll("#targets button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.t === state.target));
     save();
   }
 
+  const sheet = $("sheet");
+  const openSheet = () => sheet.classList.add("open");
+  const closeSheet = () => sheet.classList.remove("open");
   DHIKR.forEach(d => {
     const b = document.createElement("button");
-    b.className = "chip"; b.dataset.id = d.id; b.textContent = d.label;
-    b.onclick = () => { state.id = d.id; counted = {}; render(); };
-    $("chips").appendChild(b);
+    b.className = "opt"; b.dataset.id = d.id;
+    b.innerHTML = '<span><span class="nm"></span><br><span class="n"></span></span><span class="ar"></span>';
+    b.querySelector(".nm").textContent = d.label;
+    b.querySelector(".ar").textContent = d.ar;
+    b.onclick = () => {
+      state.id = d.id; counted = {};
+      status(getCount() >= state.target ? "Target reached for this dhikr. Reset to count again." : "");
+      closeSheet(); render();
+    };
+    $("options").appendChild(b);
   });
+  $("picker").onclick = openSheet;
+  sheet.onclick = e => { if (e.target === sheet) closeSheet(); };
   document.querySelectorAll("#targets button").forEach(b =>
     b.onclick = () => { state.target = +b.dataset.t; render(); });
 
