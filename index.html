@@ -13,33 +13,34 @@
     var s = {}; try { s = JSON.parse(localStorage.getItem("dhikr") || "{}"); } catch (e) {}
     var mode = s.mode || "auto";
     if (mode === "auto") mode = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-    document.documentElement.dataset.theme = s.theme || "madinah";
+    var t = { makkah: "gold", madinah: "emerald" }[s.theme] || s.theme;   // migrate old names
+    document.documentElement.dataset.theme = t || "emerald";
     document.documentElement.dataset.mode = mode;
   })();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <title>Dhikr Counter</title>
 <style>
-  /* Themes: Makkah (black & gold) and Madinah (green & cream), each in dark and light. */
-  :root, [data-theme="madinah"][data-mode="dark"] {
+  /* Themes: Gold (black & gold) and Emerald (green & cream), each in dark and light. */
+  :root, [data-theme="emerald"][data-mode="dark"] {
     color-scheme: dark;
     --bg: #10301f; --card: #1b4a34; --ink: #fbf6e6; --muted: #aecdb9; --accent: #e6d7a0; --ring: #32704f;
     --on-accent: #1b1b12; --arabic: #fbf6e6; --line: rgba(230,215,160,.06);
     --band: linear-gradient(90deg,#2e8b57,#cfe8d5,#2e8b57);
   }
-  [data-theme="madinah"][data-mode="light"] {
+  [data-theme="emerald"][data-mode="light"] {
     color-scheme: light;
     --bg: #f3f8f1; --card: #ffffff; --ink: #12301f; --muted: #4a6b58; --accent: #1f6b45; --ring: #bcd8c6;
     --on-accent: #ffffff; --arabic: #14472d; --line: rgba(31,107,69,.07);
     --band: linear-gradient(90deg,#1f6b45,#a9d4b8,#1f6b45);
   }
-  [data-theme="makkah"][data-mode="dark"] {
+  [data-theme="gold"][data-mode="dark"] {
     color-scheme: dark;
     --bg: #0b0a08; --card: #18130a; --ink: #f6edd2; --muted: #bfa86c; --accent: #d4af37; --ring: #4d3e14;
     --on-accent: #1b1b12; --arabic: #f0d78a; --line: rgba(212,175,55,.07);
     --band: linear-gradient(90deg,#8a6d1a,#f0d78a,#8a6d1a);
   }
-  [data-theme="makkah"][data-mode="light"] {
+  [data-theme="gold"][data-mode="light"] {
     color-scheme: light;
     --bg: #faf6ea; --card: #fffdf6; --ink: #1d1608; --muted: #6e5a22; --accent: #8a6510; --ring: #d9c58a;
     --on-accent: #fffbea; --arabic: #5a4208; --line: rgba(138,101,16,.08);
@@ -140,8 +141,8 @@
       <h2>Appearance</h2>
       <h3>Theme</h3>
       <div class="themes">
-        <button class="theme-card" data-theme="makkah"><span class="sw"><i style="background:#0b0a08"></i><i style="background:#d4af37"></i></span><span>Makkah<br><small>Black &amp; gold</small></span></button>
-        <button class="theme-card" data-theme="madinah"><span class="sw"><i style="background:#10301f"></i><i style="background:#e6d7a0"></i></span><span>Madinah<br><small>Green &amp; cream</small></span></button>
+        <button class="theme-card" data-theme="gold"><span class="sw"><i style="background:#0b0a08"></i><i style="background:#d4af37"></i></span><span>Gold<br><small>Black &amp; gold</small></span></button>
+        <button class="theme-card" data-theme="emerald"><span class="sw"><i style="background:#10301f"></i><i style="background:#e6d7a0"></i></span><span>Emerald<br><small>Green &amp; cream</small></span></button>
       </div>
       <h3>Mode</h3>
       <div class="seg" id="modes">
@@ -218,7 +219,7 @@
     set(v) { try { localStorage.setItem("dhikr", JSON.stringify(v)); } catch {} }
   };
   const saved = store.get();
-  let state = { theme: saved.theme || "madinah", mode: saved.mode || "auto", lang: saved.lang || "ar-SA", id: saved.id || "subhan", target: saved.target || 33, counts: saved.counts || {} };
+  let state = { theme: ({ makkah: "gold", madinah: "emerald" }[saved.theme] || saved.theme || "emerald"), mode: saved.mode || "auto", lang: saved.lang || "ar-SA", id: saved.id || "subhan", target: saved.target || 33, counts: saved.counts || {} };
   const save = () => store.set(state);
   // ---------- Theme & light/dark (follows the system unless overridden) ----------
   const mq = matchMedia("(prefers-color-scheme: light)");
