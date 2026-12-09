@@ -130,6 +130,9 @@
       re: /لا\s*اله\s*الا\s*ال+[هة]|la\s*-?\s*i?lah?a\s*ill?a\s*-?\s*all?a+h/g },
     { id: "hawqala", label: "La hawla wa la quwwata illa billah", ar: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰه", tr: "La hawla wa la quwwata illa billah",
       re: /لا\s*حول\s*و\s*لا\s*قو[هة]\s*الا\s*بال+[هة]|la\s*-?\s*ha+w?u?la+\s*-?\s*wa?\s*-?\s*la+\s*-?\s*[qk]u?w+a?t?[ah]?\s*-?\s*ill?a\s*-?\s*bi?l+a+h/g },
+    { id: "tahlil", label: "La ilaha illallah wahdahu la sharika lah", ar: "لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ", tr: "La ilaha illallah wahdahu la sharika lah, lahul-mulku wa lahul-hamdu wa huwa ala kulli shay'in qadir",
+      // Counts once the opening "…wahdahu la sharika lah" is heard (long phrases are often cut by the recognizer).
+      re: /لا\s*اله\s*الا\s*ال+[هة]\s*وحده\s*لا\s*شريك\s*له|la\s*-?\s*i?lah?a\s*ill?a(?:\s*-?\s*a)?l+a+h\s*-?\s*wah?[dt]a?h?u?\s*-?\s*la\s*-?\s*sh?a?r(?:ee?|i)?[ck]a?\s*lah?u?/g },
     { id: "istighfar", label: "Astaghfirullah",  ar: "أَسْتَغْفِرُ اللّٰه", tr: "Astaghfirullah",
       re: /استغفر\s*ال+[هة]|astagh?fi?r\s*-?\s*u?l*a+h/g },
   ];
@@ -153,6 +156,8 @@
   function render() {
     const d = cur(), n = getCount();
     $("arabic").textContent = d.ar;
+    $("arabic").style.fontSize = d.ar.length > 40 ? "22px" : "";
+    $("arabic").style.textAlign = "center";
     $("translit").textContent = d.tr;
     $("count").textContent = n;
     $("of").textContent = "of " + state.target;
