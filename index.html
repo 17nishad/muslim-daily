@@ -7,16 +7,48 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dhikr">
-<meta name="theme-color" content="#0f2a22">
+<meta name="theme-color" content="#10301f">
+<script>
+  (function () {
+    var s = {}; try { s = JSON.parse(localStorage.getItem("dhikr") || "{}"); } catch (e) {}
+    var mode = s.mode || "auto";
+    if (mode === "auto") mode = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    document.documentElement.dataset.theme = s.theme || "madinah";
+    document.documentElement.dataset.mode = mode;
+  })();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <title>Dhikr Counter</title>
 <style>
-  :root {
-    --bg: #0f2a22; --card: #163a2f; --ink: #f3efe2; --muted: #9bb8ab;
-    --accent: #d9b45b; --ring: #2a5a49;
+  /* Themes: Makkah (black & gold) and Madinah (green & cream), each in dark and light. */
+  :root, [data-theme="madinah"][data-mode="dark"] {
+    color-scheme: dark;
+    --bg: #10301f; --card: #1b4a34; --ink: #fbf6e6; --muted: #aecdb9; --accent: #e6d7a0; --ring: #32704f;
+    --on-accent: #1b1b12; --arabic: #fbf6e6; --line: rgba(230,215,160,.06);
+    --band: linear-gradient(90deg,#2e8b57,#cfe8d5,#2e8b57);
+  }
+  [data-theme="madinah"][data-mode="light"] {
+    color-scheme: light;
+    --bg: #f3f8f1; --card: #ffffff; --ink: #12301f; --muted: #4a6b58; --accent: #1f6b45; --ring: #bcd8c6;
+    --on-accent: #ffffff; --arabic: #14472d; --line: rgba(31,107,69,.07);
+    --band: linear-gradient(90deg,#1f6b45,#a9d4b8,#1f6b45);
+  }
+  [data-theme="makkah"][data-mode="dark"] {
+    color-scheme: dark;
+    --bg: #0b0a08; --card: #18130a; --ink: #f6edd2; --muted: #bfa86c; --accent: #d4af37; --ring: #4d3e14;
+    --on-accent: #1b1b12; --arabic: #f0d78a; --line: rgba(212,175,55,.07);
+    --band: linear-gradient(90deg,#8a6d1a,#f0d78a,#8a6d1a);
+  }
+  [data-theme="makkah"][data-mode="light"] {
+    color-scheme: light;
+    --bg: #faf6ea; --card: #fffdf6; --ink: #1d1608; --muted: #6e5a22; --accent: #8a6510; --ring: #d9c58a;
+    --on-accent: #fffbea; --arabic: #5a4208; --line: rgba(138,101,16,.08);
+    --band: linear-gradient(90deg,#8a6510,#e6cf86,#8a6510);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
+  html, body { margin: 0; min-height: 100%; background-color: var(--bg); color: var(--ink);
+    background-image: linear-gradient(45deg, var(--line) 1px, transparent 1px), linear-gradient(-45deg, var(--line) 1px, transparent 1px);
+    background-size: 44px 44px;
     font-family: -apple-system, system-ui, "Segoe UI", sans-serif; }
   body { display: flex; flex-direction: column; align-items: center;
     padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
@@ -30,9 +62,9 @@
   .picker small { color: var(--muted); font-size: 12px; display: block; text-align: left; }
   .picker b { font-weight: 600; display: block; text-align: left; }
   .picker .caret { color: var(--accent); font-size: 18px; }
-  #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-end;
+  #sheet, #themeSheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-end;
     justify-content: center; z-index: 10; }
-  #sheet.open { display: flex; }
+  #sheet.open, #themeSheet.open { display: flex; }
   .sheet-card { width: 100%; max-width: 420px; max-height: 80vh; overflow-y: auto; background: var(--bg);
     border: 1px solid var(--ring); border-radius: 20px 20px 0 0; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); }
   .sheet-card h2 { margin: 0 0 10px; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: center; }
@@ -45,7 +77,25 @@
   .chip { flex: 0 0 auto; border: 1px solid var(--ring); background: transparent; color: var(--ink);
     padding: 8px 14px; border-radius: 999px; font-size: 14px; }
   .chip[aria-pressed="true"] { background: var(--accent); color: #1b1b12; border-color: var(--accent); font-weight: 600; }
-  .arabic { font-size: 34px; line-height: 1.4; font-family: "Geeza Pro", "Noto Naskh Arabic", serif; margin-top: 4px; }
+  .band { position: fixed; top: 0; left: 0; right: 0; height: 5px; background: var(--band); z-index: 5; }
+  .top { width: 100%; max-width: 360px; display: flex; align-items: center; justify-content: space-between; }
+  .top h1 { margin: 4px 0 0; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--ring); background: var(--card);
+    color: var(--accent); display: grid; place-items: center; padding: 0; }
+  .fine { fill: none; stroke: var(--accent); stroke-opacity: .3; stroke-width: .4; }
+  .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .theme-card { padding: 12px; border-radius: 14px; border: 1px solid var(--ring); background: var(--card);
+    color: var(--ink); font-size: 15px; text-align: left; display: flex; flex-direction: column; gap: 8px; }
+  .theme-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .theme-card .sw { display: flex; gap: 4px; }
+  .theme-card .sw i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(128,128,128,.4); display: block; }
+  .theme-card small { color: var(--muted); font-size: 12px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .seg button { padding: 10px 6px; border-radius: 10px; border: 1px solid var(--ring); background: transparent;
+    color: var(--ink); font-size: 14px; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+  .sheet-card h3 { margin: 4px 0 8px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .arabic { font-size: 34px; line-height: 1.4; font-family: "Geeza Pro", "Noto Naskh Arabic", serif; margin-top: 4px; color: var(--arabic); }
   .translit { color: var(--muted); font-size: 14px; margin-top: -8px; }
   .dial { position: relative; width: min(78vw, 320px); aspect-ratio: 1; margin-top: 4px; }
   .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -59,7 +109,7 @@
   .row { display: flex; gap: 10px; width: 100%; max-width: 360px; }
   .btn { flex: 1; padding: 14px; border-radius: 14px; border: 1px solid var(--ring);
     background: var(--card); color: var(--ink); font-size: 16px; }
-  .btn.mic { background: var(--accent); color: #1b1b12; font-weight: 700; border-color: var(--accent); }
+  .btn.mic { background: var(--accent); color: var(--on-accent); font-weight: 700; border-color: var(--accent); }
   .btn.mic.on { background: #c0392b; color: #fff; border-color: #c0392b; animation: pulse 1.4s infinite; }
   @keyframes pulse { 50% { opacity: .75; } }
   #status { color: var(--muted); font-size: 13px; min-height: 18px; text-align: center; max-width: 340px; }
@@ -71,11 +121,34 @@
 </style>
 </head>
 <body>
-  <h1>Dhikr Counter</h1>
+  <div class="band"></div>
+  <div class="top">
+    <h1>Dhikr Counter</h1>
+    <button class="icon-btn" id="themeBtn" aria-label="Theme and appearance" aria-haspopup="dialog">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.4-1-2.6 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.7 17 3 12 3z"/>
+        <circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor"/><circle cx="15" cy="7.8" r="1" fill="currentColor"/>
+      </svg>
+    </button>
+  </div>
 
   <button class="picker" id="picker" aria-haspopup="dialog">
     <span><small>Dhikr</small><b id="pickerName"></b></span><span class="caret">▾</span>
   </button>
+  <div id="themeSheet" role="dialog" aria-label="Theme and appearance">
+    <div class="sheet-card">
+      <h2>Appearance</h2>
+      <h3>Theme</h3>
+      <div class="themes">
+        <button class="theme-card" data-theme="makkah"><span class="sw"><i style="background:#0b0a08"></i><i style="background:#d4af37"></i></span><span>Makkah<br><small>Black &amp; gold</small></span></button>
+        <button class="theme-card" data-theme="madinah"><span class="sw"><i style="background:#10301f"></i><i style="background:#e6d7a0"></i></span><span>Madinah<br><small>Green &amp; cream</small></span></button>
+      </div>
+      <h3>Mode</h3>
+      <div class="seg" id="modes">
+        <button data-mode="auto">System</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button>
+      </div>
+    </div>
+  </div>
   <div id="sheet" role="dialog" aria-label="Choose dhikr">
     <div class="sheet-card"><h2>Choose a dhikr</h2><div id="options"></div></div>
   </div>
@@ -84,6 +157,8 @@
 
   <div class="dial" id="dial">
     <svg viewBox="0 0 100 100">
+      <circle class="fine" cx="50" cy="50" r="48.4"/>
+      <circle class="fine" cx="50" cy="50" r="38"/>
       <circle class="track" cx="50" cy="50" r="46" fill="none" stroke-width="3"/>
       <circle class="bar" id="bar" cx="50" cy="50" r="46" fill="none" stroke-width="3.5" stroke-linecap="round"/>
     </svg>
@@ -143,8 +218,26 @@
     set(v) { try { localStorage.setItem("dhikr", JSON.stringify(v)); } catch {} }
   };
   const saved = store.get();
-  let state = { lang: saved.lang || "ar-SA", id: saved.id || "subhan", target: saved.target || 33, counts: saved.counts || {} };
+  let state = { theme: saved.theme || "madinah", mode: saved.mode || "auto", lang: saved.lang || "ar-SA", id: saved.id || "subhan", target: saved.target || 33, counts: saved.counts || {} };
   const save = () => store.set(state);
+  // ---------- Theme & light/dark (follows the system unless overridden) ----------
+  const mq = matchMedia("(prefers-color-scheme: light)");
+  function applyTheme() {
+    const mode = state.mode === "auto" ? (mq.matches ? "light" : "dark") : state.mode;
+    document.documentElement.dataset.theme = state.theme;
+    document.documentElement.dataset.mode = mode;
+    const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", bg);
+    document.querySelectorAll(".theme-card").forEach(c => c.setAttribute("aria-pressed", c.dataset.theme === state.theme));
+    document.querySelectorAll("#modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === state.mode));
+  }
+  const onSys = () => { if (state.mode === "auto") applyTheme(); };
+  mq.addEventListener ? mq.addEventListener("change", onSys) : mq.addListener(onSys);
+  document.querySelectorAll(".theme-card").forEach(c => c.onclick = () => { state.theme = c.dataset.theme; save(); applyTheme(); });
+  document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { state.mode = b.dataset.mode; save(); applyTheme(); });
+  const themeSheet = $("themeSheet");
+  $("themeBtn").onclick = () => themeSheet.classList.add("open");
+  themeSheet.onclick = e => { if (e.target === themeSheet) themeSheet.classList.remove("open"); };
   const cur = () => DHIKR.find(d => d.id === state.id);
   const getCount = () => state.counts[state.id] || 0;
 
@@ -152,6 +245,7 @@
   const C = 2 * Math.PI * 46;
   const bar = $("bar");
   bar.style.strokeDasharray = C;
+  bar.style.strokeDashoffset = C;   // start empty so the first paint doesn't animate from full
 
   function render() {
     const d = cur(), n = getCount();
@@ -306,6 +400,7 @@
     }
   };
 
+  applyTheme();
   $("lang").value = state.lang;
   $("lang").onchange = () => {
     state.lang = $("lang").value; save();
