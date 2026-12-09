@@ -63,9 +63,9 @@
   .picker small { color: var(--muted); font-size: 12px; display: block; text-align: left; }
   .picker b { font-weight: 600; display: block; text-align: left; }
   .picker .caret { color: var(--accent); font-size: 18px; }
-  #sheet, #themeSheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-end;
+  #sheet, #themeSheet, #groupSheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-end;
     justify-content: center; z-index: 10; }
-  #sheet.open, #themeSheet.open { display: flex; }
+  #sheet.open, #themeSheet.open, #groupSheet.open { display: flex; }
   .sheet-card { width: 100%; max-width: 420px; max-height: 80vh; overflow-y: auto; background: var(--bg);
     border: 1px solid var(--ring); border-radius: 20px 20px 0 0; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); }
   .sheet-card h2 { margin: 0 0 10px; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: center; }
@@ -96,6 +96,29 @@
     color: var(--ink); font-size: 14px; }
   .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
   .sheet-card h3 { margin: 4px 0 8px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .gcard { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px;
+    margin-bottom: 8px; border-radius: 12px; border: 1px solid var(--ring); background: var(--card); }
+  .gcard[data-active="true"] { border-color: var(--accent); }
+  .gcard b { font-size: 16px; }
+  .gcard small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; line-height: 1.4; }
+  .gb { display: flex; gap: 6px; flex-shrink: 0; }
+  .sm { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--ring); background: transparent; color: var(--ink); font-size: 14px; }
+  .sm.pri { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+  .sm.danger { color: #e57373; }
+  .sm:disabled { opacity: .35; }
+  .field { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--ring); background: var(--card);
+    color: var(--ink); font-size: 16px; user-select: text; -webkit-user-select: text; }
+  .eitem { border: 1px solid var(--ring); border-radius: 12px; padding: 10px; margin-bottom: 8px; background: var(--card);
+    display: flex; flex-direction: column; gap: 8px; }
+  .eline { display: flex; gap: 6px; align-items: center; }
+  .eline label { color: var(--muted); font-size: 13px; }
+  .eline input { width: 84px; }
+  .eline .grow { flex: 1; }
+  #steps { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 6px; }
+  .step { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 10px;
+    border: 1px solid var(--ring); font-size: 14px; color: var(--muted); }
+  .step.cur { border-color: var(--accent); color: var(--ink); }
+  .step.fin { opacity: .65; }
   .arabic { font-size: 34px; line-height: 1.4; font-family: "Geeza Pro", "Noto Naskh Arabic", serif; margin-top: 4px; color: var(--arabic); }
   .translit { color: var(--muted); font-size: 14px; margin-top: -8px; }
   .dial { position: relative; width: min(78vw, 320px); aspect-ratio: 1; margin-top: 4px; }
@@ -134,7 +157,7 @@
   </div>
 
   <button class="picker" id="picker" aria-haspopup="dialog">
-    <span><small>Dhikr</small><b id="pickerName"></b></span><span class="caret">▾</span>
+    <span><small id="pickerLabel">Dhikr</small><b id="pickerName"></b></span><span class="caret">▾</span>
   </button>
   <div id="themeSheet" role="dialog" aria-label="Theme and appearance">
     <div class="sheet-card">
@@ -150,8 +173,33 @@
       </div>
     </div>
   </div>
-  <div id="sheet" role="dialog" aria-label="Choose dhikr">
-    <div class="sheet-card"><h2>Choose a dhikr</h2><div id="options"></div></div>
+  <div id="sheet" role="dialog" aria-label="Choose dhikr or group">
+    <div class="sheet-card">
+      <h2>Choose</h2>
+      <h3>Groups</h3>
+      <div id="groupList"></div>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="sm" id="newGroup">+ New group</button>
+        <button class="sm" id="exitGroup" style="display:none">Leave group</button>
+      </div>
+      <h3>Single dhikr</h3>
+      <div id="options"></div>
+    </div>
+  </div>
+  <div id="groupSheet" role="dialog" aria-label="Edit group">
+    <div class="sheet-card">
+      <h2 id="gTitle">Edit group</h2>
+      <h3>Name</h3>
+      <input class="field" id="gName" maxlength="40" placeholder="e.g. Night" style="margin-bottom:14px">
+      <h3>Dhikr in order</h3>
+      <div id="gRows"></div>
+      <button class="sm" id="gAdd" style="margin-bottom:12px">+ Add dhikr</button>
+      <div id="gErr" style="color:#e57373;font-size:13px;min-height:1em;margin-bottom:6px"></div>
+      <div style="display:flex;gap:8px;justify-content:space-between">
+        <button class="sm danger" id="gDelete">Delete</button>
+        <span style="display:flex;gap:8px"><button class="sm" id="gCancel">Cancel</button><button class="sm pri" id="gSave">Save</button></span>
+      </div>
+    </div>
   </div>
   <div class="arabic" id="arabic"></div>
   <div class="translit" id="translit"></div>
@@ -179,6 +227,7 @@
     <button class="btn mic" id="mic">🎙 Start listening</button>
     <button class="btn" id="reset">Reset</button>
   </div>
+  <div id="steps"></div>
   <div id="status"></div>
   <div id="heard" style="text-align:center;opacity:.7;font-size:14px;margin:6px 16px;min-height:1.2em"></div>
   <div style="text-align:center;margin:8px">
@@ -219,8 +268,17 @@
     set(v) { try { localStorage.setItem("dhikr", JSON.stringify(v)); } catch {} }
   };
   const saved = store.get();
-  let state = { theme: ({ makkah: "gold", madinah: "emerald" }[saved.theme] || saved.theme || "emerald"), mode: saved.mode || "auto", lang: saved.lang || "ar-SA", id: saved.id || "subhan", target: saved.target || 33, counts: saved.counts || {} };
+  let state = { theme: ({ makkah: "gold", madinah: "emerald" }[saved.theme] || saved.theme || "emerald"), mode: saved.mode || "auto", lang: saved.lang || "ar-SA", id: saved.id || "subhan", target: saved.target || 33, counts: saved.counts || {},
+    groups: saved.groups || [{ id: "night", name: "Night", items: [{ id: "subhan", count: 33 }, { id: "hamd", count: 33 }, { id: "akbar", count: 34 }] }],
+    run: saved.run || null };
   const save = () => store.set(state);
+  // Drop anything in saved groups/run that no longer makes sense.
+  state.groups.forEach(g => { g.items = g.items.filter(i => DHIKR.some(d => d.id === i.id)); });
+  state.groups = state.groups.filter(g => g.items.length);
+  if (state.run) {
+    const g = state.groups.find(x => x.id === state.run.gid);
+    if (!g || state.run.counts.length !== g.items.length || state.run.step >= g.items.length) state.run = null;
+  }
   // ---------- Theme & light/dark (follows the system unless overridden) ----------
   const mq = matchMedia("(prefers-color-scheme: light)");
   function applyTheme() {
@@ -239,8 +297,14 @@
   const themeSheet = $("themeSheet");
   $("themeBtn").onclick = () => themeSheet.classList.add("open");
   themeSheet.onclick = e => { if (e.target === themeSheet) themeSheet.classList.remove("open"); };
-  const cur = () => DHIKR.find(d => d.id === state.id);
-  const getCount = () => state.counts[state.id] || 0;
+  // A "run" is a group being worked through step by step; without one the app counts a single dhikr.
+  const group = () => state.run && state.groups.find(g => g.id === state.run.gid);
+  const stepItem = () => group().items[state.run.step];
+  const cur = () => DHIKR.find(d => d.id === (state.run ? stepItem().id : state.id));
+  const target = () => state.run ? stepItem().count : state.target;
+  const getCount = () => state.run ? (state.run.counts[state.run.step] || 0) : (state.counts[state.id] || 0);
+  const setCount = v => { if (state.run) state.run.counts[state.run.step] = v; else state.counts[state.id] = v; };
+  const label = id => DHIKR.find(d => d.id === id).label;
 
   // ---------- UI ----------
   const C = 2 * Math.PI * 46;
@@ -248,23 +312,38 @@
   bar.style.strokeDasharray = C;
   bar.style.strokeDashoffset = C;   // start empty so the first paint doesn't animate from full
 
+  function renderSteps() {
+    const el = $("steps"); el.innerHTML = "";
+    if (!state.run) return;
+    group().items.forEach((it, k) => {
+      const n = state.run.counts[k] || 0, row = document.createElement("div");
+      row.className = "step" + (k === state.run.step ? " cur" : "") + (n >= it.count ? " fin" : "");
+      const a = document.createElement("span"), b = document.createElement("span");
+      a.textContent = (n >= it.count ? "✓ " : "") + label(it.id);
+      b.textContent = n + " / " + it.count;
+      row.append(a, b); el.appendChild(row);
+    });
+  }
+
   function render() {
-    const d = cur(), n = getCount();
+    const d = cur(), n = getCount(), t = target();
     $("arabic").textContent = d.ar;
     $("arabic").style.fontSize = d.ar.length > 40 ? "22px" : "";
     $("arabic").style.textAlign = "center";
     $("translit").textContent = d.tr;
     $("count").textContent = n;
-    $("of").textContent = "of " + state.target;
-    const pct = Math.min(n / state.target, 1);
-    bar.style.strokeDashoffset = C * (1 - pct);
-    $("dial").classList.toggle("done", n >= state.target);
+    $("of").textContent = "of " + t;
+    bar.style.strokeDashoffset = C * (1 - Math.min(n / t, 1));
+    $("dial").classList.toggle("done", n >= t);
     $("pickerName").textContent = d.label;
+    $("pickerLabel").textContent = state.run ? group().name + " · step " + (state.run.step + 1) + " of " + group().items.length : "Dhikr";
     document.querySelectorAll(".opt").forEach(c => {
-      c.setAttribute("aria-pressed", c.dataset.id === state.id);
+      c.setAttribute("aria-pressed", !state.run && c.dataset.id === state.id);
       c.querySelector(".n").textContent = (state.counts[c.dataset.id] || 0) + " counted";
     });
+    $("targets").style.display = state.run ? "none" : "";
     document.querySelectorAll("#targets button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.t === state.target));
+    renderSteps();
     save();
   }
 
@@ -278,16 +357,98 @@
     b.querySelector(".nm").textContent = d.label;
     b.querySelector(".ar").textContent = d.ar;
     b.onclick = () => {
-      state.id = d.id; counted = {}; if (listening) { try { rec && rec.stop(); } catch {} }
-      status(getCount() >= state.target ? "Target reached for this dhikr. Reset to count again." : "");
+      state.id = d.id; state.run = null; counted = {}; if (listening) { try { rec && rec.stop(); } catch {} }
+      status(getCount() >= target() ? "Target reached for this dhikr. Reset to count again." : "");
       closeSheet(); render();
     };
     $("options").appendChild(b);
   });
-  $("picker").onclick = openSheet;
+  $("picker").onclick = () => { renderGroupList(); openSheet(); };
   sheet.onclick = e => { if (e.target === sheet) closeSheet(); };
   document.querySelectorAll("#targets button").forEach(b =>
     b.onclick = () => { state.target = +b.dataset.t; render(); });
+
+  // ---------- Groups ----------
+  const summary = g => g.items.map(i => label(i.id) + " ×" + i.count).join(" · ");
+  function renderGroupList() {
+    const el = $("groupList"); el.innerHTML = "";
+    state.groups.forEach(g => {
+      const active = !!state.run && state.run.gid === g.id;
+      const c = document.createElement("div"); c.className = "gcard"; c.dataset.active = active;
+      const h = document.createElement("div"), b = document.createElement("b"), sm = document.createElement("small");
+      b.textContent = g.name; sm.textContent = summary(g); h.append(b, sm);
+      const bt = document.createElement("div"); bt.className = "gb";
+      const st = document.createElement("button"); st.className = "sm pri"; st.textContent = active ? "Restart" : "Start";
+      st.onclick = () => startGroup(g.id);
+      const ed = document.createElement("button"); ed.className = "sm"; ed.textContent = "Edit";
+      ed.onclick = () => openEditor(g.id);
+      bt.append(st, ed); c.append(h, bt); el.appendChild(c);
+    });
+    $("exitGroup").style.display = state.run ? "" : "none";
+  }
+  function startGroup(gid) {
+    const g = state.groups.find(x => x.id === gid);
+    state.run = { gid, step: 0, counts: g.items.map(() => 0) };
+    counted = {}; if (listening) { try { rec && rec.stop(); } catch {} }
+    status("Group " + g.name + " started. First: " + label(g.items[0].id) + " ×" + g.items[0].count);
+    closeSheet(); render();
+  }
+  $("exitGroup").onclick = () => { state.run = null; counted = {}; if (listening) { try { rec && rec.stop(); } catch {} } status(""); closeSheet(); render(); };
+  $("newGroup").onclick = () => openEditor(null);
+
+  const groupSheet = $("groupSheet");
+  let draft = null;
+  function openEditor(gid) {
+    const g = state.groups.find(x => x.id === gid);
+    draft = g ? { ...JSON.parse(JSON.stringify(g)), isNew: false }
+              : { id: "g" + Date.now(), name: "", items: [{ id: "subhan", count: 33 }], isNew: true };
+    $("gTitle").textContent = draft.isNew ? "New group" : "Edit group";
+    $("gName").value = draft.name; $("gErr").textContent = "";
+    $("gDelete").style.display = draft.isNew ? "none" : "";
+    renderRows(); closeSheet(); groupSheet.classList.add("open");
+  }
+  function renderRows() {
+    const box = $("gRows"); box.innerHTML = "";
+    draft.items.forEach((it, k) => {
+      const row = document.createElement("div"); row.className = "eitem";
+      const sel = document.createElement("select"); sel.className = "field";
+      DHIKR.forEach(d => { const o = document.createElement("option"); o.value = d.id; o.textContent = d.label; sel.appendChild(o); });
+      sel.value = it.id; sel.onchange = () => { it.id = sel.value; };
+      const line = document.createElement("div"); line.className = "eline";
+      const lab = document.createElement("label"); lab.textContent = (k + 1) + ". Count";
+      const num = document.createElement("input"); num.className = "field"; num.type = "number"; num.inputMode = "numeric";
+      num.min = 1; num.max = 9999; num.value = it.count;
+      num.oninput = () => { it.count = Math.max(1, Math.min(9999, parseInt(num.value, 10) || 0)); };
+      const sp = document.createElement("span"); sp.className = "grow";
+      const mk = (t, aria, fn, dis) => { const b = document.createElement("button"); b.className = "sm"; b.textContent = t; b.setAttribute("aria-label", aria); b.disabled = !!dis; b.onclick = fn; return b; };
+      const swap = (a, b) => { [draft.items[a], draft.items[b]] = [draft.items[b], draft.items[a]]; renderRows(); };
+      line.append(lab, num, sp,
+        mk("↑", "Move up", () => swap(k, k - 1), k === 0),
+        mk("↓", "Move down", () => swap(k, k + 1), k === draft.items.length - 1),
+        mk("✕", "Remove", () => { draft.items.splice(k, 1); renderRows(); }, draft.items.length === 1));
+      row.append(sel, line); box.appendChild(row);
+    });
+  }
+  $("gAdd").onclick = () => { draft.items.push({ id: "subhan", count: 33 }); renderRows(); };
+  const closeEditor = () => groupSheet.classList.remove("open");
+  $("gCancel").onclick = closeEditor;
+  groupSheet.onclick = e => { if (e.target === groupSheet) closeEditor(); };
+  function resetRunIf(gid) {
+    if (state.run && state.run.gid === gid) { state.run = null; counted = {}; if (listening) { try { rec && rec.stop(); } catch {} } }
+  }
+  $("gSave").onclick = () => {
+    if (draft.items.some(i => !(i.count >= 1))) { $("gErr").textContent = "Every count must be at least 1."; return; }
+    draft.name = $("gName").value.trim() || "Group " + (state.groups.length + (draft.isNew ? 1 : 0));
+    const { isNew, ...g } = draft;
+    if (isNew) state.groups.push(g); else state.groups = state.groups.map(x => x.id === g.id ? g : x);
+    resetRunIf(g.id);
+    closeEditor(); status("Saved group " + g.name + "."); render();
+  };
+  $("gDelete").onclick = () => {
+    if (!confirm("Delete the group " + draft.name + "?")) return;
+    state.groups = state.groups.filter(x => x.id !== draft.id);
+    resetRunIf(draft.id); closeEditor(); status(""); render();
+  };
 
   // ---------- Completion alert (chime + vibration) ----------
   let audioCtx = null;
@@ -311,34 +472,65 @@
       o.start(t); o.stop(t + 1);
     });
   }
+  function stepChime() {             // short double "ting" between dhikr of a group
+    if (!audioCtx) return;
+    const t0 = audioCtx.currentTime;
+    [988, 1318.5].forEach((f, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      const t = t0 + i * 0.12;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + 0.6);
+    });
+  }
   function notifyDone() {
     chime();
     if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
   }
 
+  function stopListening() {
+    if (listening) { listening = false; setMic(false); try { rec && rec.stop(); } catch {} }
+  }
+  // Adds to the current count. Returns "ok", "advanced" (moved to the next dhikr of a group),
+  // "done" (target / whole group finished, listening stopped) or "capped" (already at target).
   function add(k = 1) {
-    const before = getCount();
-    if (before >= state.target) return;                       // limit reached: stop counting
-    state.counts[state.id] = Math.min(before + k, state.target);
-    const reached = getCount() >= state.target;
-    render();
-    if (reached) {
-      notifyDone();
-      if (listening) { listening = false; setMic(false); try { rec && rec.stop(); } catch {} }
-      status("✅ Completed " + state.target + " — " + cur().label + ". Reset to start again.");
+    const t = target(), before = getCount();
+    if (before >= t) return "capped";                         // limit reached: stop counting
+    setCount(Math.min(before + k, t));
+    const finishedLabel = cur().label;
+    if (getCount() < t) { render(); return "ok"; }
+    if (state.run && state.run.step < group().items.length - 1) {
+      state.run.step++;
+      counted = { consumed: (lastNorm || "").length, total: 0 };   // only count speech heard from now on
+      render();
+      if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+      stepChime();
+      status("✅ " + finishedLabel + " done. Next: " + cur().label + " ×" + target());
+      return "advanced";
     }
+    render();
+    notifyDone();
+    stopListening();
+    status(state.run ? "✅ " + group().name + " completed. Reset to start again." : "✅ Completed " + t + " — " + finishedLabel + ". Reset to start again.");
+    return "done";
   }
 
   $("tap").onclick = () => { unlockAudio(); add(1); };
   $("reset").onclick = () => {
-    if (getCount() === 0 || confirm("Reset the count for " + cur().label + "?")) {
-      state.counts[state.id] = 0; counted = {}; if (listening) { try { rec && rec.stop(); } catch {} } status(""); render();
+    const empty = state.run ? state.run.counts.every(c => !c) : getCount() === 0;
+    const msg = state.run ? "Restart " + group().name + " from the first dhikr?" : "Reset the count for " + cur().label + "?";
+    if (empty || confirm(msg)) {
+      if (state.run) { state.run.counts = group().items.map(() => 0); state.run.step = 0; } else setCount(0);
+      counted = {}; if (listening) { try { rec && rec.stop(); } catch {} } status(""); render();
     }
   };
 
   // ---------- Speech recognition ----------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null, listening = false, counted = {}, wakeLock = null, pausedByHide = false;
+  let rec = null, listening = false, counted = {}, wakeLock = null, pausedByHide = false, lastNorm = "";
 
   function normalize(s) {
     return s.toLowerCase()
@@ -346,9 +538,21 @@
       .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
       .replace(/ٰ/g, "");
   }
-  function countMatches(text) {
-    const m = normalize(text).match(cur().re);
-    return m ? m.length : 0;
+  // Count each new match of the current dhikr in everything heard this session. In a group, finishing a
+  // dhikr moves on to the next one and only speech after that point counts for it.
+  function processSpeech(all) {
+    lastNorm = normalize(all);
+    for (let guard = 0; guard < 400; guard++) {
+      const base = counted.consumed || 0, re = new RegExp(cur().re.source, "g"), sub = lastNorm.slice(base);
+      const ends = []; let m;
+      while ((m = re.exec(sub))) ends.push(m.index + m[0].length);
+      const prev = counted.total || 0;
+      if (ends.length <= prev) return;
+      counted.total = prev + 1;
+      const r = add(1);
+      if (r === "advanced") { counted = { consumed: base + ends[prev], total: 0 }; continue; }
+      if (r !== "ok") return;
+    }
   }
 
   function status(t) { $("status").textContent = t; }
@@ -367,9 +571,7 @@
       let all = "";
       for (let i = 0; i < e.results.length; i++) all += " " + e.results[i][0].transcript;
       $("heard").textContent = "Heard: " + e.results[e.results.length - 1][0].transcript;
-      const n = countMatches(all);
-      const prev = counted.total || 0;
-      if (n > prev) { counted.total = n; add(n - prev); }
+      processSpeech(all);
     };
     rec.onerror = e => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
@@ -423,7 +625,9 @@
       status("");
     } else {
       unlockAudio();
-      if (getCount() >= state.target) { status("Target reached. Reset or pick a higher target."); return; }
+      if (state.run ? (state.run.step >= group().items.length - 1 && getCount() >= target()) : getCount() >= target()) {
+        status(state.run ? "Group completed. Reset to start again." : "Target reached. Reset or pick a higher target."); return;
+      }
       listening = true; setMic(true); startRec();
     }
   };
